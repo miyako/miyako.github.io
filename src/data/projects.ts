@@ -249,12 +249,12 @@ export const projects: Project[] = [
     language: 'C++',
   },
   {
-    name: 'Tcp',
+    name: 'TCP',
     repo: github('tcp'),
-    description: 'TODO: describe Tcp.',
+    description: 'Find which process is listening on a TCP port, with its PID, on macOS and Windows; wraps procs and netstat.',
     category: 'Component',
-    tags: ['tcp'],
-    language: 'Ruby',
+    tags: ['tcp', 'port', 'process'],
+    language: '4D',
   },
   {
     name: '4D Fix Finder',
