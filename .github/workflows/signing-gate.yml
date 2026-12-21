@@ -10,6 +10,7 @@ on:
     paths:
       - src/data/projects.ts
       - scripts/verify_signing.py
+      - signing-exemptions.json
       - .github/workflows/signing-gate.yml
   workflow_dispatch:
 
