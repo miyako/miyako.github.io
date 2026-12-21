@@ -1,0 +1,70 @@
+name: Signing gate
+
+# Every Plugin, and every Component that ships a CLI or native helper, must be
+# signed on both platforms before it is listed. This workflow re-verifies the
+# published binaries of the entries a pull request touches (or the whole
+# listing when dispatched by hand).
+
+on:
+  pull_request:
+    paths:
+      - src/data/projects.ts
+      - scripts/verify_signing.py
+      - .github/workflows/signing-gate.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install osslsigncode
+        run: brew install osslsigncode
+
+      - name: Work out which listings changed
+        id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repos=""
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            repos=$(git diff "origin/$BASE_REF...HEAD" -- src/data/projects.ts \
+              | grep -E '^\+' \
+              | grep -oE "github\('[^']+'\)" \
+              | sed -E "s/github\('//; s/'\)//" \
+              | sort -u || true)
+          fi
+          echo "repos<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$repos" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          echo "Repositories to verify: ${repos:-'(whole listing)'}"
+
+      - name: Verify signing on both platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.changed.outputs.repos }}
+        run: |
+          set -euo pipefail
+          args="--json signing-report.json"
+          if [ -n "$CHANGED" ]; then
+            for repo in $CHANGED; do args="$args --repo $repo"; done
+          fi
+          python3 scripts/verify_signing.py $args
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-report
+          path: signing-report.json
+          if-no-files-found: ignore
