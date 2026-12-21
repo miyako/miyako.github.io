@@ -194,7 +194,7 @@ export const projects: Project[] = [
     name: '4D for PostgreSQL',
     repo: github('4d-plugin-4D-for-PostgreSQL'),
     description:
-      'Clean-room replacement for the legacy 4D for PostgreSQL plug-in: all 48 PGSQL_* commands on statically linked libpq and OpenSSL, with full Unicode.',
+      'Clean-room replacement for the 2004 4D for PostgreSQL plug-in: all 48 PGSQL_* commands on statically linked libpq and OpenSSL, with full Unicode.',
     category: 'Plugin',
     tags: ['postgresql', 'sql', 'libpq'],
     language: 'C++',
