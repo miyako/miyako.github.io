@@ -95,6 +95,17 @@ def extract(archive: str, dest: str) -> None:
         raise RuntimeError(f"cannot extract {os.path.basename(archive)}: {proc.stderr.strip()}")
 
 
+def is_pe(path: str) -> bool:
+    """PE by extension or by MZ magic (cosmopolitan APE binaries ship bare)."""
+    if path.lower().endswith(PE_SUFFIXES):
+        return True
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(2) == b"MZ"
+    except OSError:
+        return False
+
+
 def is_macho(path: str) -> bool:
     try:
         with open(path, "rb") as handle:
@@ -215,13 +226,16 @@ def check_repo(repo: str, workdir: str) -> dict:
         return [a for a in assets if predicate(a["name"].lower())]
 
     def is_cli(name: str) -> bool:
-        return ("windows" in name or "macos" in name or "darwin" in name or "linux" in name
-                or "-cli" in name)
+        if any(token in name for token in ("windows", "macos", "darwin", "linux", "-cli")):
+            return True
+        return bool(re.search(r"(^|[-_.])win([-_.0-9]|$)", name))
 
     bundles = pick(lambda n: n.endswith(".zip") and not is_cli(n) and "source" not in n)
     if not bundles:
         bundles = pick(lambda n: n.endswith(".zip"))
     cli_archives = pick(lambda n: n.endswith(".zip") and is_cli(n) and "source" not in n)
+    macos_cli = {a["name"] for a in cli_archives
+                 if "macos" in a["name"].lower() or "darwin" in a["name"].lower()}
     dmgs = pick(lambda n: n.endswith(".dmg") and not is_cli(n))
 
     repo_dir = os.path.join(workdir, repo)
@@ -233,7 +247,7 @@ def check_repo(repo: str, workdir: str) -> dict:
             download(f"https://github.com/miyako/{repo}/releases/download/{tag}/{asset['name']}", target)
         return target
 
-    def inspect(archive: str, label: str, want_bundle: bool) -> None:
+    def inspect(archive: str, label: str, want_bundle: bool, want_macos: bool) -> None:
         out = os.path.join(repo_dir, os.path.basename(archive) + ".d")
         if not os.path.isdir(out):
             extract(archive, out)
@@ -248,10 +262,10 @@ def check_repo(repo: str, workdir: str) -> dict:
                 if verdict == "ours":
                     ours += 1
                 result["macos"].append((f"{label}:{rel}", ok, why))
-            elif path.lower().endswith(PE_SUFFIXES):
+            elif is_pe(path):
                 ok, why = verify_pe(path)
                 result["windows"].append((f"{label}:{rel}", ok, why))
-        if want_bundle and not ours:
+        if (want_bundle or want_macos) and not ours:
             result["errors"].append(f"{label}: no Developer ID signed macOS binary found")
         if found_bundles:
             dmg = None
@@ -266,12 +280,13 @@ def check_repo(repo: str, workdir: str) -> dict:
 
     for asset in bundles:
         try:
-            inspect(fetch(asset, result["tag"]), asset["name"], want_bundle=True)
+            inspect(fetch(asset, result["tag"]), asset["name"], want_bundle=True, want_macos=True)
         except Exception as exc:  # noqa: BLE001
             result["errors"].append(f"{asset['name']}: {exc}")
     for asset in cli_archives:
         try:
-            inspect(fetch(asset, result["tag"]), asset["name"], want_bundle=False)
+            mac = asset["name"] in macos_cli or "macos" in asset["name"].lower() or "darwin" in asset["name"].lower()
+            inspect(fetch(asset, result["tag"]), asset["name"], want_bundle=False, want_macos=mac)
         except Exception as exc:  # noqa: BLE001
             result["errors"].append(f"{asset['name']}: {exc}")
 
