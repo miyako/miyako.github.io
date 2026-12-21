@@ -8,7 +8,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "verify:signing": "python3 scripts/verify_signing.py"
   },
   "repository": {
     "type": "git",

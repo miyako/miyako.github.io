@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "exemptions": {
+    "uzu": {
+      "reason": "The plugin is Apple-GPU-only: it ships llama-server built against Metal and has no Windows build at all, so there is no Windows binary that could carry Authenticode.",
+      "windows": "no-windows-payload"
+    }
+  }
+}

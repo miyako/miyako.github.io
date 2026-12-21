@@ -40,7 +40,25 @@ Pushes to `master` are built and deployed by `.github/workflows/deploy.yml`. In 
 
 Projects live in [`src/data/projects.ts`](src/data/projects.ts). Each entry uses a display name, repository or app URL, description, category (`Plugin`, `Component`, `Webapp`, `Extension`), tags, optional `language`, and `featured: true` for the cards that appear first.
 
-Plugins are listed only once their Windows binaries are code-signed, so the index carries no per-plugin signing marker. Add a plugin after its first signed release has been verified; the fleet signing rollout in `miyako/4d-windows-signing` (`docs/fleet-rollout.md`) does this as each plugin ships one.
+### Signing gate
+
+A `Plugin`, and any `Component` that ships a CLI or a native helper, is listed only once its latest release is signed **on both platforms**. Because listing implies this, the index carries no per-project signing marker.
+
+| Platform | Requirement |
+|---|---|
+| macOS | `Developer ID Application` signature with the hardened runtime on the `.bundle` and every Mach-O inside it, plus a notarization receipt (stapled ticket or an `Accepted` receipt in the release assets) |
+| Windows | Authenticode signature with a valid digest and an RFC 3161 timestamp on every PE file shipped for Windows (`.4DX`, `.dll`, `.exe`) |
+
+Check an entry before adding it, or re-check the whole listing:
+
+```sh
+python3 scripts/verify_signing.py --repo 4d-plugin-4D-for-MySQL
+python3 scripts/verify_signing.py --jobs 5 --json /tmp/gate.json
+```
+
+The script reads `src/data/projects.ts`, downloads each latest release, and runs `codesign`/`xcrun stapler` and `osslsigncode` on the real binaries; it exits non-zero when a listed repository fails. It needs macOS (for `codesign` and `ditto`), `osslsigncode`, and an authenticated `gh`.
+
+The Windows half is delivered by the fleet rollout in `miyako/4d-windows-signing` (`docs/fleet-rollout.md`), which enrols each repository in the central signer so that a release fails closed rather than publishing an unsigned binary.
 
 ## Adding a note
 

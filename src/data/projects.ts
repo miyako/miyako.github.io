@@ -174,12 +174,30 @@ export const projects: Project[] = [
     language: 'C++',
   },
   {
+    name: '4D for ADO',
+    repo: github('4d-plugin-4D-for-ADO'),
+    description:
+      'DBGateway, a modern replacement for 4D for ADO: the 27 DBGateway_* commands backed by an ODBC / OLE DB gateway service.',
+    category: 'Plugin',
+    tags: ['ado', 'odbc', 'ole-db', 'sql'],
+    language: 'Rust',
+  },
+  {
     name: '4D Chart',
     repo: github('4d-plugin-4D-Chart'),
     description:
       'Cross-platform replacement for the classic 4D Chart plugin: all 115 CT commands and 14 chart types, with Skia rendering and offscreen export to PNG, JPEG, PDF and SVG.',
     category: 'Plugin',
     tags: ['chart', 'skia', 'pdf'],
+    language: 'C++',
+  },
+  {
+    name: '4D for MySQL',
+    repo: github('4d-plugin-4D-for-MySQL'),
+    description:
+      'Replacement for the 2004 4D for MySQL plug-in: all 28 MySQL_* commands on statically linked MariaDB Connector/C, with Unicode and bound parameters.',
+    category: 'Plugin',
+    tags: ['mysql', 'mariadb', 'sql'],
     language: 'C++',
   },
   {
