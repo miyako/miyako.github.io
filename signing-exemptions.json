@@ -4,6 +4,10 @@
     "uzu": {
       "reason": "The plugin is Apple-GPU-only: it ships llama-server built against Metal and has no Windows build at all, so there is no Windows binary that could carry Authenticode.",
       "windows": "no-windows-payload"
+    },
+    "llamafile": {
+      "reason": "The plugin ships the Cosmopolitan APE (llamafiler), a ZIP+PE+Mach-O polyglot whose PE certificate table slot is occupied by APE data: osslsigncode refuses to sign it and forcing a signature would corrupt the container, so no Authenticode signature can be attached without replacing the binary format.",
+      "windows": "polyglot-ape"
     }
   }
 }
