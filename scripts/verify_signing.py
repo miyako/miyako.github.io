@@ -36,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECTS_TS = os.path.join(ROOT, "src", "data", "projects.ts")
+EXEMPTIONS = os.path.join(ROOT, "signing-exemptions.json")
 TEAM_ID = "Y69CWUC25B"
 MACHO_MAGIC = (
     b"\xfe\xed\xfa\xce",
@@ -124,6 +125,62 @@ def walk_dirs(root: str):
     for dirpath, dirnames, _ in os.walk(root):
         for name in dirnames:
             yield os.path.join(dirpath, name)
+
+
+def is_ape(path: str) -> bool:
+    """A cosmopolitan APE polyglot (``MZqFpD`` header).
+
+    These files are a Windows PE, a POSIX shell script and a Mach-O image at
+    once, so neither Authenticode nor a Developer ID signature can be applied
+    without destroying the format.
+    """
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(7) == b"MZqFpD='"
+    except OSError:
+        return False
+
+
+# --------------------------------------------------------------------------- #
+# reviewed exceptions
+# --------------------------------------------------------------------------- #
+# An exception is a *claim the gate re-checks*, never a blanket skip: the entry
+# names the deficiency it asserts, and the claim is only honoured while the
+# release still shows exactly that shape. The moment the release changes (a
+# Windows PE appears, an APE disappears) the claim fails and the listing fails.
+CLAIMS = {
+    "no-windows-payload": "ships no Windows binary, so there is nothing to sign",
+    "polyglot-ape": "the payload is a cosmopolitan APE polyglot, which cannot take either signature",
+}
+PLATFORMS = ("macos", "windows")
+
+
+def load_exemptions() -> dict[str, dict]:
+    """Read and validate ``signing-exemptions.json`` (fails closed)."""
+    if not os.path.exists(EXEMPTIONS):
+        return {}
+    try:
+        with open(EXEMPTIONS, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"signing-exemptions.json is not readable JSON: {exc}") from None
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise SystemExit("signing-exemptions.json must be {\"schema\": 1, \"exemptions\": {...}}")
+    exemptions = data.get("exemptions")
+    if not isinstance(exemptions, dict):
+        raise SystemExit("signing-exemptions.json has no exemptions object")
+    for repo, entry in exemptions.items():
+        if not isinstance(entry, dict) or set(entry) - {"reason", *PLATFORMS}:
+            raise SystemExit(f"exemption {repo}: only reason and {PLATFORMS} are allowed")
+        if not isinstance(entry.get("reason"), str) or len(entry["reason"].strip()) < 10:
+            raise SystemExit(f"exemption {repo}: a written reason is required")
+        claimed = {platform: claim for platform, claim in entry.items() if platform in PLATFORMS}
+        if not claimed:
+            raise SystemExit(f"exemption {repo}: no platform claim")
+        for platform, claim in claimed.items():
+            if claim not in CLAIMS:
+                raise SystemExit(f"exemption {repo}: unknown {platform} claim {claim!r}")
+    return exemptions
 
 
 # --------------------------------------------------------------------------- #
@@ -247,6 +304,8 @@ def check_repo(repo: str, workdir: str) -> dict:
             download(f"https://github.com/miyako/{repo}/releases/download/{tag}/{asset['name']}", target)
         return target
 
+    paths: dict[str, str] = {}
+
     def inspect(archive: str, label: str, want_bundle: bool, want_macos: bool) -> None:
         out = os.path.join(repo_dir, os.path.basename(archive) + ".d")
         if not os.path.isdir(out):
@@ -265,6 +324,7 @@ def check_repo(repo: str, workdir: str) -> dict:
             elif is_pe(path):
                 ok, why = verify_pe(path)
                 result["windows"].append((f"{label}:{rel}", ok, why))
+            paths[f"{label}:{rel}"] = path
         if (want_bundle or want_macos) and not ours:
             result["errors"].append(f"{label}: no Developer ID signed macOS binary found")
         if found_bundles:
@@ -297,6 +357,46 @@ def check_repo(repo: str, workdir: str) -> dict:
     for label, ok, why in result["windows"]:
         if not ok and "WindowsARM" in label:
             result["errors"].append(f"unsigned Windows ARM binary: {label}")
+
+    def failing(platform: str) -> list[str]:
+        return [label for label, ok, _ in result[platform] if not ok]
+
+    def claim_holds(platform: str, claim: str) -> str:
+        """Return "" while the documented shape still holds, else the objection."""
+        if claim == "no-windows-payload":
+            if result["windows"]:
+                return "the release now ships a Windows binary"
+            return ""
+        if claim == "polyglot-ape":
+            offending = failing(platform)
+            if platform == "windows" and not offending:
+                return "no unsigned Windows binary is left to exempt"
+            for label in offending:
+                path = paths.get(label)
+                if not path or not is_ape(path):
+                    return f"{label} is not a cosmopolitan APE polyglot"
+            return ""
+        return f"unknown claim {claim!r}"
+
+    exemptions = load_exemptions().get(repo, {})
+    for platform, ok in (("macos", mac_ok), ("windows", win_ok)):
+        if ok or platform not in exemptions:
+            continue
+        claim = exemptions[platform]
+        objection = claim_holds(platform, claim)
+        if objection:
+            result["errors"].append(
+                f"{platform} exemption {claim!r} no longer holds: {objection}")
+            continue
+        if platform == "windows" and not result["windows"]:
+            result["errors"] = [e for e in result["errors"] if e != "no Windows PE file in the release"]
+            result["errors"] = [e for e in result["errors"] if not e.startswith("unsigned Windows ARM binary")]
+        result.setdefault("exempt", {})[platform] = {
+            "claim": claim, "reason": exemptions.get("reason", ""), "detail": CLAIMS[claim]}
+        if platform == "macos":
+            mac_ok = True
+        else:
+            win_ok = True
     result["ok"] = mac_ok and win_ok and not result["errors"]
     return result
 
@@ -329,6 +429,8 @@ def main() -> int:
                 result.update(category=cat, name=name)
                 results.append(result)
                 status = "PASS" if result["ok"] else "FAIL"
+                if result["ok"] and result.get("exempt"):
+                    status += " (reviewed exception)"
                 print(f"{status}  {repo}", flush=True)
     finally:
         if not args.keep:
@@ -343,6 +445,12 @@ def main() -> int:
                 print(f"  macOS/Windows: {label}: {why}")
         for error in result["errors"]:
             print(f"  {error}")
+    exempted = [r for r in results if r.get("exempt")]
+    if exempted:
+        print("Reviewed exceptions")
+        for result in exempted:
+            for platform, entry in sorted(result["exempt"].items()):
+                print(f"  {result['repo']} ({platform}): {entry['claim']} — {entry['reason']}")
     print()
     print(f"{len(results) - len(failures)}/{len(results)} listed repositories signed on both platforms")
 
