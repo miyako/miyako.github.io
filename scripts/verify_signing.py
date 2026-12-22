@@ -127,6 +127,9 @@ def walk_dirs(root: str):
             yield os.path.join(dirpath, name)
 
 
+APE_MAGIC = b"MZqFpD='"
+
+
 def is_ape(path: str) -> bool:
     """A cosmopolitan APE polyglot (``MZqFpD`` header).
 
@@ -136,7 +139,7 @@ def is_ape(path: str) -> bool:
     """
     try:
         with open(path, "rb") as handle:
-            return handle.read(7) == b"MZqFpD='"
+            return handle.read(len(APE_MAGIC)) == APE_MAGIC
     except OSError:
         return False
 

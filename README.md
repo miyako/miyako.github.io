@@ -60,6 +60,17 @@ The script reads `src/data/projects.ts`, downloads each latest release, and runs
 
 The Windows half is delivered by the fleet rollout in `miyako/4d-windows-signing` (`docs/fleet-rollout.md`), which enrols each repository in the central signer so that a release fails closed rather than publishing an unsigned binary.
 
+#### Reviewed exceptions
+
+Two entries cannot satisfy the rule as written, and each carries a claim in [`signing-exemptions.json`](signing-exemptions.json) instead:
+
+| Claim | Meaning | Current entry |
+|---|---|---|
+| `no-windows-payload` | The release ships no PE file at all, so there is nothing to sign for Windows | `uzu` (Apple-GPU only) |
+| `polyglot-ape` | Every PE finding is a Cosmopolitan APE (`MZqFpD='`), whose certificate-table slot is occupied by APE data and cannot carry Authenticode | `llamafile` |
+
+An exemption is a re-checked claim, not a skip: the gate fails when the release stops matching the shape the claim was granted for (a PE appearing under `no-windows-payload`, or a non-APE executable under `polyglot-ape`), and every exemption needs a reason of at least ten characters. Add a new one only after the same kind of inspection.
+
 ## Adding a note
 
 Notes are Markdown files in `src/content/notes/`. Front matter:
