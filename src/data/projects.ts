@@ -20,6 +20,16 @@ const github = (name: string) => `https://github.com/miyako/${name}`;
 
 export const projects: Project[] = [
   {
+    name: 'PDO_4D',
+    repo: github('PDO_4D'),
+    description:
+      'PDO driver for the 4D SQL server: PHP 8.2 to 8.6 on macOS, Windows and Linux, with TLS and native types.',
+    category: 'Extension',
+    tags: ['php', 'pdo', 'sql'],
+    language: 'C',
+    featured: true,
+  },
+  {
     name: 'Base64',
     repo: github('4d-plugin-base64'),
     description: 'Convert BLOBs to text as hex or Base64 from 4D.',
