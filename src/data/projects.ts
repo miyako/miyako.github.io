@@ -761,6 +761,114 @@ export const projects: Project[] = [
     tags: ['syntax', 'highlighting', 'nova'],
     language: 'Rust',
   },
+  {
+    name: '4D for Kotlin',
+    repo: github('4d-kotlin'),
+    description:
+      'Kotlin Multiplatform SDK for 4D REST/ORDA with session handling, catalog discovery, CRUD with __STAMP conflict detection, and optional Compose, offline, codegen and push extensions.',
+    category: 'Extension',
+    tags: ['kotlin', 'sdk', 'rest', 'orda'],
+    language: 'Kotlin',
+  },
+  {
+    name: '4D for Expo',
+    repo: github('4d-expo'),
+    description:
+      '4D REST/ORDA SDK for React Native and Expo, with React hooks, durable offline queueing, Expo adapters, catalog code generation and a 4d developer CLI.',
+    category: 'Extension',
+    tags: ['expo', 'react-native', 'rest', 'orda'],
+    language: 'TypeScript',
+  },
+  {
+    name: '4D for NativeScript',
+    repo: github('4d-nativescript'),
+    description:
+      'TypeScript SDK for 4D REST/ORDA in NativeScript apps, with a NativeScript adapter, SQLite offline package and catalog code generator.',
+    category: 'Extension',
+    tags: ['nativescript', 'sdk', 'rest', 'orda'],
+    language: 'TypeScript',
+  },
+  {
+    name: '4D for Ionic',
+    repo: github('4d-ionic'),
+    description:
+      'TypeScript SDK for 4D Server REST/ORDA in Ionic and Capacitor apps, with offline sync, Angular/React/Vue bindings and catalog code generation.',
+    category: 'Extension',
+    tags: ['ionic', 'capacitor', 'rest', 'orda'],
+    language: 'TypeScript',
+  },
+  {
+    name: '4D for .NET',
+    repo: github('4d-dotnet'),
+    description:
+      'Modular .NET SDK for 4D Server REST/ORDA with sessions, catalog-driven typed code generation, offline SQLite snapshots and outbox sync, and optional MAUI integration.',
+    category: 'Extension',
+    tags: ['dotnet', 'sdk', 'rest', 'orda'],
+    language: 'C#',
+  },
+  {
+    name: 'SQLlib_4D',
+    repo: github('SQLlib_4D'),
+    description:
+      'Portable C client library (lib4d_sql) for the 4D SQL server wire protocol.',
+    category: 'Extension',
+    tags: ['sql', 'client', 'wire-protocol'],
+    language: 'C',
+  },
+  {
+    name: 'fourd-jdbc',
+    repo: github('fourd-jdbc'),
+    description:
+      'JDBC driver for the 4D SQL server: a single JAR for macOS, Windows and Linux, supporting Java 11 and later.',
+    category: 'Extension',
+    tags: ['jdbc', 'java', 'sql'],
+    language: 'Java',
+  },
+  {
+    name: 'fourd-odbc',
+    repo: github('fourd-odbc'),
+    description:
+      'ODBC driver for the 4D SQL server on macOS, Linux and Windows, built on SQLlib_4D for Excel, Python, R and BI tools.',
+    category: 'Extension',
+    tags: ['odbc', 'sql', 'driver'],
+    language: 'C',
+  },
+  {
+    name: 'fourd-go',
+    repo: github('fourd-go'),
+    description:
+      'Go database/sql driver for the 4D SQL server with contexts, transactions, parameters and native types, plus the fourdq CLI client.',
+    category: 'Extension',
+    tags: ['go', 'database-sql', 'sql'],
+    language: 'Go',
+  },
+  {
+    name: 'fourd-python',
+    repo: github('fourd-python'),
+    description:
+      'Python DB-API 2.0 driver and SQLAlchemy dialect for the 4D SQL server, built on SQLlib_4D with no ODBC driver required.',
+    category: 'Extension',
+    tags: ['python', 'db-api', 'sqlalchemy', 'sql'],
+    language: 'Python',
+  },
+  {
+    name: 'Fourd.Data',
+    repo: github('fourd-dotnet'),
+    description:
+      'ADO.NET provider for the 4D SQL server on .NET 8 and later for C#, F# and PowerShell on Windows, macOS and Linux.',
+    category: 'Extension',
+    tags: ['dotnet', 'ado-net', 'dapper', 'sql'],
+    language: 'C#',
+  },
+  {
+    name: 'fourd-duckdb',
+    repo: github('fourd-duckdb'),
+    description:
+      'Read-only DuckDB extension that attaches 4D databases over the 4D SQL server to query, join and export data.',
+    category: 'Extension',
+    tags: ['duckdb', 'parquet', 'sql'],
+    language: 'C++',
+  },
 ];
 
 export const projectCountByCategory = Object.fromEntries(
