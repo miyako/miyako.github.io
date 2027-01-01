@@ -34,7 +34,7 @@ The static site is written to `dist/`. The build fails with an explanatory error
 
 ## Deployment
 
-Pushes to `master` are built and deployed by `.github/workflows/deploy.yml`. In the repository settings, **Pages → Source** must be set to **GitHub Actions** once; no branch-based Pages build is used.
+Pushes to `master` are built and deployed by `.github/workflows/deploy.yml`. The workflow also refreshes the ARD catalog daily from `miyako/skills` before building; it prefers `.well-known/ai-catalog.json` and falls back to the existing `4d-skills/.well-known/ai-catalog.json` location during the source-path transition. The sync adds only `public/.well-known/ai-catalog.json`, preserving other public assets, and fails rather than overwriting a catalog already present in the site repository. In the repository settings, **Pages → Source** must be set to **GitHub Actions** once; no branch-based Pages build is used.
 
 ## Adding a project
 
