@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+  schedule:
+    - cron: "17 16 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,11 +34,25 @@ jobs:
         with:
           ruby-version: "3.3"
 
+      - name: Check out ARD catalog source
+        uses: actions/checkout@v4
+        with:
+          repository: miyako/skills
+          ref: main
+          path: .ard-catalog-source
+          fetch-depth: 1
+          sparse-checkout: |
+            .well-known
+            4d-skills/.well-known
+
       - name: Install Rouge
         run: gem install rouge -v 4.7.0 --no-document
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Sync ARD catalog
+        run: node scripts/sync_ard_catalog.mjs .ard-catalog-source
 
       - name: Build
         run: npm run build
