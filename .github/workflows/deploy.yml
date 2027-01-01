@@ -42,14 +42,24 @@ jobs:
           path: .ard-catalog-source
           fetch-depth: 1
           sparse-checkout: |
-            .well-known
-            4d-skills/.well-known
+            4d-skills/discovery
+            4d-skills/scripts
+            4d-skills/skills
 
       - name: Install Rouge
         run: gem install rouge -v 4.7.0 --no-document
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Install catalog generator dependency
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Generate and validate ARD catalog
+        run: |
+          python3 .ard-catalog-source/4d-skills/scripts/generate_ai_catalog.py
+          python3 -m unittest discover -s .ard-catalog-source/4d-skills/scripts -p 'test_discovery_catalog.py' -v
+          python3 .ard-catalog-source/4d-skills/scripts/validate_ai_catalog.py
 
       - name: Sync ARD catalog
         run: node scripts/sync_ard_catalog.mjs .ard-catalog-source
